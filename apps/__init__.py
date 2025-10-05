@@ -1,9 +1,11 @@
 # app/__init__.py
 import os
 from flask import Flask
+from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash
 from .extensions import db, migrate, login_manager, csrf
 from .config import Config
+from .model_management import model_management
 
 # 전역 변수/인스턴스 초기화 (extensions.py에서 정의)
 def create_app():     #  factory 함수
@@ -18,6 +20,7 @@ def create_app():     #  factory 함수
     # Flask-Login: 사용자 로더 설정 (auth 블루프린트에서 import하여 사용)
     # create_app() 정의 또는 auth/__init__.py 정의하여 login_manager.user_loader 데코레이터와 함께 사용
     from apps.dbmodels import User  # User 모델 임포트
+    from . import dbmodels 
     @login_manager.user_loader
     def load_user(user_id):   # Flask-Login이 user_id를 기반으로 사용자 객체를 로드
         return User.query.get(int(user_id))
@@ -31,17 +34,18 @@ def create_app():     #  factory 함수
     # 블루프린트 등록
     from .main import main
     from .auth import auth
-    from .mlops import mlops
+    from .data_management import data_management
+    from .model_management import model_management
 
     app.register_blueprint(main)
     app.register_blueprint(auth, url_prefix='/auth')
-    app.register_blueprint(mlops, url_prefix='/mlops')
+    app.register_blueprint(data_management, url_prefix='/data_management')
+    app.register_blueprint(model_management, url_prefix='/model_management')
 
     # db 테이블 생성 및 관리자 초기계정 생성
     with app.app_context():
-        db.drop_all()         # 운영시에는 커멘트 처리 필요
+        #db.drop_all()         # 운영시에는 커멘트 처리 필요
         db.create_all()       # 테이블 생성
-
     """
         # 최초 관리자 계정 생성
         admin_username = app.config.get('ADMIN_USERNAME')
